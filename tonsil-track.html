@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>扁桃体康复记录表</title>
+<style>
+  :root{
+    --teal:#0d9488; --teal-dark:#0f766e; --teal-light:#ccfbf1;
+    --red:#dc2626; --red-light:#fee2e2;
+    --amber:#d97706; --amber-light:#fef3c7;
+    --bg:#f0fdfa; --card:#ffffff; --ink:#134e4a; --muted:#5f8b86;
+    --line:#d7ece7;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink);
+    padding-bottom:calc(40px + env(safe-area-inset-bottom)); padding-top:env(safe-area-inset-top);
+    max-width:640px; margin:0 auto;
+  }
+  /* 顶栏 */
+  header{background:linear-gradient(135deg,var(--teal),var(--teal-dark)); color:#fff; padding:22px 20px 26px; border-radius:0 0 28px 28px;}
+  header h1{font-size:22px; font-weight:700; letter-spacing:1px;}
+  header .sub{margin-top:6px; font-size:13px; opacity:.85;}
+  header .today{margin-top:12px; font-size:13px; background:rgba(255,255,255,.15); display:inline-block; padding:5px 12px; border-radius:999px;}
+
+  /* 预警卡 */
+  .alerts{padding:14px 16px 0;}
+  .alert-card{border-radius:16px; padding:14px 16px; margin-bottom:10px; font-size:14px; line-height:1.6;}
+  .alert-red{background:var(--red-light); border:1.5px solid #fca5a5;}
+  .alert-red .t{color:var(--red); font-weight:700; margin-bottom:4px;}
+  .alert-yellow{background:var(--amber-light); border:1.5px solid #fcd34d;}
+  .alert-yellow .t{color:var(--amber); font-weight:700; margin-bottom:4px;}
+  .alert-hide{margin-top:8px; font-size:13px; text-decoration:underline; opacity:.7; background:none; border:none; color:inherit;}
+
+  /* 卡片通用 */
+  .card{background:var(--card); border-radius:18px; margin:14px 16px 0; padding:18px 16px; box-shadow:0 2px 12px rgba(13,148,136,.06); border:1px solid var(--line);}
+  .card h2{font-size:16px; font-weight:700; margin-bottom:12px; display:flex; align-items:center; gap:8px;}
+  .card h2::before{content:''; width:4px; height:16px; border-radius:2px; background:var(--teal); display:inline-block;}
+
+  /* 最近状态概览 */
+  .summary{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .sum-item{background:var(--teal-light); border-radius:12px; padding:12px;}
+  .sum-item .label{font-size:12px; color:var(--muted);}
+  .sum-item .value{font-size:22px; font-weight:700; margin-top:4px;}
+  .sum-item .note{font-size:12px; color:var(--muted); margin-top:2px;}
+
+  /* 表单 */
+  .form-row{margin-bottom:14px;}
+  .form-row label{display:block; font-size:13px; font-weight:600; margin-bottom:6px;}
+  input[type=date], input[type=text], textarea, select{
+    width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px;
+    font-size:16px; color:var(--ink); background:#f9fffe; outline:none; font-family:inherit;
+  }
+  input:focus, textarea:focus, select:focus{border-color:var(--teal);}
+  textarea{resize:vertical; min-height:52px;}
+  .inline2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  /* 疼痛滑杆 */
+  .pain-wrap{display:flex; align-items:center; gap:12px;}
+  input[type=range]{flex:1; accent-color:var(--teal); height:32px;}
+  .pain-num{min-width:52px; text-align:center; font-size:26px; font-weight:800; color:var(--teal);}
+  .pain-tag{font-size:12px; color:var(--muted); text-align:center;}
+  /* 张口选项 */
+  .seg{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .seg-btn{border:1.5px solid var(--line); border-radius:12px; padding:12px; text-align:center; font-size:14px; background:#f9fffe;}
+  .seg-btn.active{border-color:var(--teal); background:var(--teal-light); color:var(--teal-dark); font-weight:700;}
+  .seg2{display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px;}
+  /* 用药多选 */
+  .meds{display:flex; flex-wrap:wrap; gap:8px;}
+  .med-chip{border:1.5px solid var(--line); border-radius:999px; padding:8px 14px; font-size:13px; background:#fff;}
+  .med-chip.active{border-color:var(--teal); background:var(--teal); color:#fff;}
+  .btn-primary{width:100%; border:none; background:var(--teal); color:#fff; font-size:16px; font-weight:700; padding:14px; border-radius:14px; margin-top:6px; box-shadow:0 4px 12px rgba(13,148,136,.3);}
+  .btn-primary:active{transform:scale(.98); background:var(--teal-dark);}
+
+  /* 趋势图 */
+  #chart{width:100%; height:230px;}
+  .chart-empty{text-align:center; color:var(--muted); font-size:13px; padding:60px 0;}
+  .legend{display:flex; gap:18px; font-size:12px; color:var(--muted); margin-top:8px; justify-content:center;}
+  .legend span{display:flex; align-items:center; gap:6px;}
+  .dot{width:10px; height:10px; border-radius:3px; display:inline-block;}
+
+  /* 历史 */
+  .record{border-left:3px solid var(--teal); padding:10px 12px; margin-bottom:10px; background:#f8fffd; border-radius:0 12px 12px 0;}
+  .record:last-child{margin-bottom:0;}
+  .record .head{display:flex; justify-content:space-between; align-items:center;}
+  .record .date{font-weight:700; font-size:14px;}
+  .record .badge{font-size:12px; padding:2px 10px; border-radius:999px;}
+  .badge-ok{background:#d1fae5; color:#047857;}
+  .badge-warn{background:var(--amber-light); color:var(--amber);}
+  .badge-bad{background:var(--red-light); color:var(--red);}
+  .record .rows{font-size:13px; color:var(--muted); margin-top:6px; line-height:1.7;}
+  .record .rows b{color:var(--ink);}
+  .record .del{margin-top:8px; font-size:12px; color:#94a3b8; background:none; border:none; text-decoration:underline;}
+  .empty{text-align:center; color:var(--muted); font-size:13px; padding:24px 0;}
+
+  /* 指南折叠卡 */
+  .guide{margin-bottom:8px; border:1.5px solid var(--line); border-radius:12px; background:#f9fffe; overflow:hidden;}
+  .guide summary{padding:12px 14px; font-size:14px; font-weight:600; cursor:pointer; list-style:none; position:relative; padding-right:32px;}
+  .guide summary::-webkit-details-marker{display:none;}
+  .guide summary::after{content:'▾'; position:absolute; right:14px; top:50%; transform:translateY(-50%); color:var(--teal); transition:transform .2s;}
+  .guide[open] summary::after{transform:translateY(-50%) rotate(180deg);}
+  .guide p{margin:0; padding:0 14px 14px; font-size:13px; line-height:1.8; color:var(--ink);}
+  .guide b{color:#b45309;}
+
+  /* 底部操作 */
+  .actions{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 16px 0;}
+  .btn-ghost{border:1.5px solid var(--line); border-radius:14px; padding:12px; font-size:14px; background:#fff; color:var(--ink);}
+  .btn-ghost:active{background:var(--teal-light);}
+
+  /* 弹窗 */
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.4); display:none; align-items:center; justify-content:center; padding:24px; z-index:99;}
+  .overlay.show{display:flex;}
+  .modal{background:#fff; border-radius:18px; padding:20px; width:100%; max-width:400px;}
+  .modal h3{font-size:16px; margin-bottom:10px;}
+  .modal textarea{min-height:140px;}
+  .modal .btn-row{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;}
+  .btn-ok{border:none; background:var(--teal); color:#fff; border-radius:12px; padding:12px; font-size:14px; font-weight:700;}
+  .btn-cancel{border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:12px; font-size:14px;}
+  .toast{position:fixed; left:50%; bottom:40px; transform:translateX(-50%); background:rgba(19,78,74,.9); color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .3s; pointer-events:none; z-index:100;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌡️ 扁桃体康复记录表</h1>
+  <div class="sub">46岁女性 · 西双版纳 · 化脓性扁桃体炎</div>
+  <div class="today" id="todayStr"></div>
+</header>
+
+<!-- 红黄灯预警 -->
+<div class="alerts">
+  <div class="alert-card alert-red">
+    <div class="t">🔴 立即去急诊，别等：</div>
+    张口困难、吞咽口水都痛、说话含糊像含热土豆、流口水、憋气/呼吸不畅、脖子下巴明显肿硬
+  </div>
+  <div class="alert-card alert-yellow">
+    <div class="t">🟡 1–2天内必须看耳鼻喉科：</div>
+    高烧超3天不退、一侧扁桃体明显比另一侧大、耳朵牵扯痛、用药3天无任何好转
+  </div>
+</div>
+
+<!-- 最近状态概览 -->
+<div class="card">
+  <h2>最近状态</h2>
+  <div class="summary">
+    <div class="sum-item"><div class="label">最近体温</div><div class="value" id="sumTemp">--</div><div class="note" id="sumTempNote"></div></div>
+    <div class="sum-item"><div class="label">最近吞咽痛</div><div class="value" id="sumPain">--</div><div class="note" id="sumPainNote"></div></div>
+  </div>
+  <div id="warnBanner"></div>
+</div>
+
+<!-- 每日记录表单 -->
+<div class="card">
+  <h2>添加今日记录</h2>
+  <div class="form-row"><label>日期</label><input type="date" id="f-date"></div>
+  <div class="inline2">
+    <div class="form-row"><label>体温（℃）</label><input type="number" id="f-temp" inputmode="decimal" placeholder="如 37.2" min="35" max="42" step="0.1"></div>
+    <div class="form-row"><label>张口</label>
+      <div class="seg" id="f-mouth">
+        <button type="button" class="seg-btn" data-v="normal">正常</button>
+        <button type="button" class="seg-btn" data-v="limited">受限</button>
+      </div>
+    </div>
+  </div>
+  <div class="form-row"><label>吞咽痛程度：<span id="painLabel" class="pain-tag">不痛</span></label>
+    <div class="pain-wrap">
+      <input type="range" id="f-pain" min="0" max="10" step="1" value="5">
+      <span class="pain-num" id="f-painNum">5</span>
+    </div>
+  </div>
+  <div class="form-row"><label>今日服药后状态</label>
+    <div class="seg2" id="f-status">
+      <button type="button" class="seg-btn" data-v="明显好转">明显好转</button>
+      <button type="button" class="seg-btn" data-v="好转">好转</button>
+      <button type="button" class="seg-btn" data-v="无变化">无变化</button>
+      <button type="button" class="seg-btn" data-v="加重">加重</button>
+    </div>
+  </div>
+  <div class="form-row"><label>今日用药</label>
+    <div class="meds" id="f-meds">
+      <button type="button" class="med-chip" data-v="阿莫西林">阿莫西林</button>
+      <button type="button" class="med-chip" data-v="头孢">头孢</button>
+      <button type="button" class="med-chip" data-v="布洛芬">布洛芬</button>
+      <button type="button" class="med-chip" data-v="漱口水">漱口水</button>
+      <button type="button" class="med-chip" data-v="未用药">未用药</button>
+    </div>
+  </div>
+  <div class="form-row"><label>备注（脓液/喉咙/精神等）</label><textarea id="f-note" placeholder="如：左侧扁桃体仍有脓点，嗓子比昨天轻一点"></textarea></div>
+  <button class="btn-primary" onclick="addRecord()">保存今日记录</button>
+</div>
+
+<!-- 趋势图 -->
+<div class="card">
+  <h2>恢复趋势</h2>
+  <canvas id="chart" height="230"></canvas>
+  <div class="legend">
+    <span><i class="dot" style="background:#0d9488"></i>体温℃</span>
+    <span><i class="dot" style="background:#f59e0b"></i>吞咽痛 0–10</span>
+    <span><i class="dot" style="background:#dc2626"></i>张口受限</span>
+  </div>
+</div>
+
+<!-- 历史记录 -->
+<div class="card">
+  <h2>历史记录</h2>
+  <div id="history"></div>
+</div>
+
+<!-- 就医与生活指南 -->
+<div class="card">
+  <h2>📖 就医与生活指南</h2>
+  <details class="guide">
+    <summary>🔴 什么时候必须立即去急诊</summary>
+    <p>出现以下<b>任一</b>症状，立即去急诊，不要等：<br>
+    张口困难 / 嘴巴张不开、<b>吞咽口水都痛</b>、说话含糊像含热土豆、流口水、憋气或呼吸不畅、脖子或下巴明显肿硬。<br><br>
+    ⚠️ 这提示可能是<b>扁桃体周围脓肿</b>，抗生素常压不住，需要穿刺或切开排脓——"一直治不好"最常见的原因就是它。</p>
+  </details>
+  <details class="guide">
+    <summary>🟡 1–2天内必须看耳鼻喉科</summary>
+    <p>高烧不退超3天、一侧扁桃体明显比另一侧大、耳朵牵扯痛、连续用药3天无任何好转。<br>
+    看诊时主动问医生两句话：<b>"是否要排脓？""是否需要换抗生素？"</b></p>
+  </details>
+  <details class="guide">
+    <summary>💊 医学治疗要点</summary>
+    <p><b>① 先确诊再用药</b>：反复化脓要查清是链球菌性扁桃体炎、<b>扁桃体周围脓肿</b>（需排脓）、慢性扁桃体炎，还是EB病毒感染（抗生素无效甚至有害）。建议做：血常规+C反应蛋白、<b>喉镜</b>、必要时咽拭子培养+药敏。<br><br>
+    <b>② 抗生素足疗程</b>：链球菌性首选阿莫西林或头孢，用满 <b>7–10天</b>，<b>症状好转不要自行停药</b>——反复不好常因疗程不够或自行停药。用过一代头孢仍反复，可请医生考虑阿莫西林克拉维酸钾或按药敏换药。<br><br>
+    <b>③ 对症处理</b>：布洛芬或对乙酰氨基酚退烧止痛；温盐水（一杯温水+小半勺盐）每日多次漱口。<br><br>
+    <b>④ 手术指征</b>：一年急性发作≥5次、或两年每年≥3次、或反复形成脓肿——<b>急性期过后</b>再与医生讨论是否做扁桃体切除。</p>
+  </details>
+  <details class="guide">
+    <summary>🍚 日常生活建议</summary>
+    <p><b>休息</b>：急性期以静养为主，睡够7–8小时，别熬夜、别硬扛上班。<br><br>
+    <b>饮食</b>：吃温热流食（小米粥、蒸蛋羹、烂面条、南瓜粥），蛋白质要够（鸡蛋、瘦肉、鱼）；<b>停辛辣/油炸/烧烤/过烫过硬脆食/烟酒</b>；版纳天热，急性期改喝<b>温水</b>，别喝冰饮刺激咽喉。<br><br>
+    <b>补水</b>：每天1500–2000ml温水少量多次，尿色清亮说明够。<br><br>
+    <b>口腔</b>：温盐水漱口每日3–4次、饭后必漱；牙刷晾干、每1–2个月更换，急性期过后换新牙刷。<br><br>
+    <b>环境</b>：空调26℃左右别对着人吹，出门前适应温差；空调滤网定期清洗、房间通风；版纳湿气大、若有霉味用除湿机；被褥枕头多晒太阳。<br><br>
+    <b>防传染</b>：分餐/用公筷，急性期少去人多封闭场所。</p>
+  </details>
+</div>
+
+<!-- 底部操作 -->
+<div class="actions">
+  <button class="btn-ghost" onclick="exportData()">📤 导出数据</button>
+  <button class="btn-ghost" onclick="openModal()">🗑️ 清空记录</button>
+</div>
+
+<!-- 导出弹窗 -->
+<div class="overlay" id="exportOverlay">
+  <div class="modal">
+    <h3>📤 复制以下数据发送给医生</h3>
+    <textarea id="exportText" readonly></textarea>
+    <div class="btn-row">
+      <button class="btn-cancel" onclick="closeModal('exportOverlay')">关闭</button>
+      <button class="btn-ok" onclick="copyExport()">复制</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="clearOverlay">
+  <div class="modal">
+    <h3>确认清空所有记录？</h3>
+    <p style="font-size:14px;color:#5f8b86;">此操作不可恢复，清空后可重新开始记录。</p>
+    <div class="btn-row">
+      <button class="btn-cancel" onclick="closeModal('clearOverlay')">取消</button>
+      <button class="btn-ok" style="background:#dc2626" onclick="clearAll()">确认清空</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const KEY='tonsil_records_v1';
+  const medBtns=[], mouthBtns=[];
+  let records=[];
+  try{ records=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ records=[]; }
+
+  const $=id=>document.getElementById(id);
+  const fmtDate=d=>{const dt=new Date(d);return dt.getFullYear()+'年'+(dt.getMonth()+1)+'月'+dt.getDate()+'日';};
+
+  // 今日日期
+  const now=new Date();
+  $('todayStr').textContent='今天是 '+fmtDate(now.toISOString().slice(0,10));
+  $('f-date').value=now.toISOString().slice(0,10);
+
+  // 舌头选择器（疼痛）
+  const painLabels=['不痛','很轻微','轻微','可忍','较明显','明显','明显+','较重','重','很重','极痛'];
+  const pain=$('f-pain'), painNum=$('f-painNum'), painLabel=$('painLabel');
+  pain.addEventListener('input',()=>{painNum.textContent=pain.value;painLabel.textContent=painLabels[+pain.value];});
+
+  // 张口选择器
+  const mouthSeg=$('f-mouth');
+  mouthSeg.querySelectorAll('.seg-btn').forEach(b=>{
+    b.addEventListener('click',()=>{mouthSeg.querySelectorAll('.seg-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');});
+  });
+
+  // 用药多选
+  const medsBox=$('f-meds');
+  let selectedMeds=[];
+  medsBox.querySelectorAll('.med-chip').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const v=b.dataset.v;
+      if(v==='未用药'){ selectedMeds=['未用药']; medsBox.querySelectorAll('.med-chip').forEach(x=>x.classList.toggle('active',x===b)); return; }
+      const i=selectedMeds.indexOf(v);
+      if(i>-1) selectedMeds.splice(i,1); else selectedMeds.push(v);
+      selectedMeds=selectedMeds.filter(x=>x!=='未用药');
+      medsBox.querySelectorAll('.med-chip').forEach(x=>x.classList.toggle('active',selectedMeds.includes(x.dataset.v)));
+    });
+  });
+
+  // 今日服药后状态选择
+  const statusBox=$('f-status');
+  let selectedStatus='';
+  statusBox.querySelectorAll('.seg-btn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      selectedStatus=b.dataset.v;
+      statusBox.querySelectorAll('.seg-btn').forEach(x=>x.classList.toggle('active',x===b));
+    });
+  });
+
+  function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2000); }
+  function sortRecords(){ records.sort((a,b)=>a.date.localeCompare(b.date)); }
+  function save(){ localStorage.setItem(KEY,JSON.stringify(records)); }
+
+  window.addRecord=function(){
+    const date=$('f-date').value;
+    const temp=$('f-temp').value;
+    const mouth=mouthSeg.querySelector('.seg-btn.active')?.dataset.v||'normal';
+    const painV=+pain.value;
+    const note=$('f-note').value.trim();
+    if(!date){ toast('请选择日期'); return; }
+    if(!temp){ toast('请填写体温'); return; }
+    if(records.some(r=>r.date===date)){ if(!confirm('这一天已有记录，确定覆盖？')) return; records=records.filter(r=>r.date!==date); }
+    records.push({date,temp:+temp,mouth,meds:[...selectedMeds],pain:painV,status:selectedStatus,note});
+    sortRecords(); save(); render(); toast('已保存');
+    $('f-note').value=''; pain.value=5; painNum.textContent='5'; painLabel.textContent='不痛';
+    selectedStatus=''; statusBox.querySelectorAll('.seg-btn').forEach(x=>x.classList.remove('active'));
+  };
+
+  window.delRecord=function(date){
+    if(!confirm('删除 '+date+' 的记录？')) return;
+    records=records.filter(r=>r.date!==date); save(); render();
+  };
+
+  function render(){
+    // 概览
+    const last=records[records.length-1];
+    if(last){
+      $('sumTemp').textContent=last.temp+'℃';
+      $('sumTempNote').textContent=last.temp<=37.2?'正常':last.temp<=38?'低烧':'发热';
+      $('sumPain').textContent=last.pain+'分';
+      $('sumPainNote').textContent=painLabels[last.pain];
+    }else{
+      $('sumTemp').textContent='--'; $('sumTempNote').textContent='';
+      $('sumPain').textContent='--'; $('sumPainNote').textContent='';
+    }
+    renderWarn();
+    renderChart();
+    renderHistory();
+  }
+
+  function renderWarn(){
+    const box=$('warnBanner');
+    if(records.length<3) { box.innerHTML=''; return; }
+    const last3=records.slice(-3);
+    const noImprove=last3.every(r=>r.pain>=6 || r.temp>=38) && last3[0].pain<=last3[2].pain;
+    if(noImprove){
+      box.innerHTML='<div class="alert-card alert-yellow" style="margin-top:12px;margin-bottom:0;"><div class="t">⚠️ 已连续3天无明显好转</div>请尽快到耳鼻喉科复查，主动向医生询问：<b>是否扁桃体周围脓肿 / 是否需要换抗生素</b>。</div>';
+    }else{
+      box.innerHTML='';
+    }
+  }
+
+  function renderChart(){
+    const c=$('chart'); const ctx=c.getContext('2d');
+    const DPR=window.devicePixelRatio||1;
+    const W=c.clientWidth||300, H=230;
+    c.width=W*DPR; c.height=H*DPR; ctx.scale(DPR,DPR);
+    ctx.clearRect(0,0,W,H);
+    if(records.length===0){
+      c.style.display='none';
+      return;
+    }
+    c.style.display='block';
+    const pad={l:36,r:14,t:16,b:26};
+    const iw=W-pad.l-pad.r, ih=H-pad.t-pad.b;
+    // 坐标
+    const temps=records.map(r=>r.temp), maxT=Math.max(40,Math.ceil(Math.max(...temps)+.5));
+    const painVals=records.map(r=>r.pain);
+    const n=records.length;
+    const X=i=>pad.l+iw*(n===1?0.5:i/(n-1));
+    const YT=v=>pad.t+ih*(1-(v-36)/(maxT-36));
+    const YP=v=>pad.t+ih*(1-v/10);
+    // 网格
+    ctx.font='10px sans-serif'; ctx.fillStyle='#94a3b8'; ctx.strokeStyle='#e2f2ee'; ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){ const y=pad.t+ih*i/4; ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke(); }
+    // Y轴刻度(体温)
+    for(let t=36;t<=maxT;t+=1){ ctx.fillText(t,4,YT(t)+3); }
+    // 数据点
+    function line(vals,Y){
+      ctx.strokeStyle=null; ctx.lineWidth=2;
+      ctx.beginPath();
+      vals.forEach((v,i)=>{ const x=X(i),y=Y(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    temps.forEach((v,i)=>{ const x=X(i),y=YT(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+    ctx.strokeStyle='#0d9488'; ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath();
+    painVals.forEach((v,i)=>{ const x=X(i),y=YP(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+    ctx.strokeStyle='#f59e0b'; ctx.lineWidth=2; ctx.stroke();
+    // 点
+    temps.forEach((v,i)=>{ ctx.beginPath(); ctx.arc(X(i),YT(v),3,0,Math.PI*2); ctx.fillStyle='#0d9488'; ctx.fill(); });
+    painVals.forEach((v,i)=>{ ctx.beginPath(); ctx.arc(X(i),YP(v),3,0,Math.PI*2); ctx.fillStyle='#f59e0b'; ctx.fill(); });
+    // 张口受限标记
+    records.forEach((r,i)=>{ if(r.mouth==='limited'){ ctx.fillStyle='#dc2626'; ctx.beginPath(); ctx.arc(X(i),pad.t+4,4,0,Math.PI*2); ctx.fill(); } });
+    // X轴日期
+    ctx.fillStyle='#94a3b8';
+    const step=Math.ceil(n/6);
+    records.forEach((r,i)=>{ if(i%step===0||i===n-1){ ctx.fillText(r.date.slice(5).replace('-','/'),X(i)-14,pad.t+ih+16); } });
+    // 体温38℃参考线
+    ctx.strokeStyle='#fca5a5'; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(pad.l,YT(38)); ctx.lineTo(W-pad.r,YT(38)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#dc2626'; ctx.font='10px sans-serif'; ctx.fillText('38℃',pad.l,YT(38)-4);
+  }
+
+  function renderHistory(){
+    const box=$('history');
+    if(records.length===0){ box.innerHTML='<div class="empty">还没有记录，从上方"添加今日记录"开始吧</div>'; return; }
+    box.innerHTML=records.slice().reverse().map(r=>{
+      const badge=r.mouth==='limited'||r.pain>=6||r.temp>=38
+        ?'<span class="badge badge-bad">需注意</span>'
+        :(r.pain>=3||r.temp>=37.3)?'<span class="badge badge-warn">观察</span>':'<span class="badge badge-ok">良好</span>';
+      return '<div class="record">'
+        +'<div class="head"><span class="date">'+fmtDate(r.date)+'</span>'+badge+'</div>'
+        +'<div class="rows">体温 <b>'+r.temp+'℃</b> · 吞咽痛 <b>'+r.pain+'分</b> · 张口 <b>'+((r.mouth==='limited')?'受限⚠️':'正常')+'</b><br>'
+        +'用药：<b>'+(r.meds&&r.meds.length?r.meds.join('、'):'无')+'</b>'
+        +(r.status?'<br>服药后：<b>'+r.status+'</b>':'')
+        +(r.note?'<br>备注：'+r.note:'')
+        +'</div>'
+        +'<button class="del" onclick="delRecord(\''+r.date+'\')">删除</button>'
+        +'</div>';
+    }).join('');
+  }
+
+  window.exportData=function(){
+    if(records.length===0){ toast('还没有数据可导出'); return; }
+    const lines=['扁桃体化脓·康复记录（46岁女性，西双版纳）','生成日期：'+fmtDate(new Date().toISOString().slice(0,10)),''];
+    lines.push('日期 | 体温℃ | 吞咽痛(0-10) | 张口 | 用药 | 服药后状态 | 备注');
+    records.forEach(r=>{ lines.push([r.date,r.temp,r.pain,r.mouth==='limited'?'受限':'正常',(r.meds||[]).join('/'),r.status||'-',r.note||''].join(' | ')); });
+    $('exportText').value=lines.join('\n');
+    openModal('exportOverlay');
+  };
+  window.copyExport=function(){
+    const ta=$('exportText'); ta.select();
+    const ok=document.execCommand('copy')||navigator.clipboard.writeText(ta.value);
+    toast('已复制，可粘贴发送给医生'); closeModal('exportOverlay');
+  };
+  window.openModal=id=>$(id||'exportOverlay').classList.add('show');
+  window.closeModal=id=>$(id).classList.remove('show');
+  window.clearAll=function(){ records=[]; save(); render(); closeModal('clearOverlay'); toast('已清空'); };
+
+  // 点击遮罩关闭
+  document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('show'); }));
+
+  render();
+})();
+</script>
+</body>
+</html>
